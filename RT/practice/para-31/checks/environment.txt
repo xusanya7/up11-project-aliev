@@ -1,0 +1,4 @@
+Virtual environment: True
+Interpreter: python.exe
+Python: 3.13.17
+Environment folder: .venv

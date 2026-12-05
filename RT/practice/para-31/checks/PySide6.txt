@@ -1,0 +1,4 @@
+Name: PySide6_Essentials
+Version: 6.12.0
+Summary: Python bindings for the Qt cross-platform application and UI framework (Essentials)
+Requires: shiboken6
