@@ -14,7 +14,7 @@ from psycopg2 import Error
 
 from .store import Store
 
-ASSETS = Path(__file__).resolve().parents[2] / "assets"
+ASSETS = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2])) / "assets"
 QSS = """
 QWidget { background: white; color: black; }
 QLineEdit, QComboBox, QSpinBox, QDateEdit { padding: 6px; background: #D2F6E7; }
