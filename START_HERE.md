@@ -20,3 +20,4 @@
 - [Тетрадь 23](<RT/workbooks/РТ УП11 пара 23 Алыев Гусейн 3-ИП-1-24.docx>) · [Исходник Draw.io](docs/ERD_mir_rybalki.drawio) · [PDF](docs/ERD_mir_rybalki_para23.pdf)
 - [Тетрадь 24](<RT/workbooks/РТ УП11 пара 24 Алыев Гусейн 3-ИП-1-24.docx>) · [Скрипт развёртывания](src/db/mir_rybalki.sql)
 - [Результаты тестов](TEST_REPORT.md) · [Текущий прогресс](PROGRESS.md)
+- [Подготовка к защите и замеры](Defense/README.md)

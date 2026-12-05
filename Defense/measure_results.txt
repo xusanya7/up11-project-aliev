@@ -1,0 +1,4 @@
+guest_catalog {'runs': 100, 'median_ms': 1.307, 'p95_ms': 2.072}
+filtered_catalog {'runs': 100, 'median_ms': 0.911, 'p95_ms': 1.24}
+stock {'runs': 100, 'median_ms': 0.464, 'p95_ms': 0.709}
+staff_orders {'runs': 100, 'median_ms': 0.847, 'p95_ms': 1.3}
