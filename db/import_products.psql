@@ -1,0 +1,16 @@
+\set ON_ERROR_STOP on
+SELECT current_database() AS database, COUNT(*) AS before_import FROM public.products;
+BEGIN;
+CREATE TEMP TABLE import_products (product_name text, category_id bigint, variant_id bigint, price numeric);
+\copy import_products FROM 'test_products.csv' WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+WITH added AS (
+    INSERT INTO public.products (product_name, manufacturer, description, composition, category_id)
+    SELECT product_name, 'Учебный импорт', 'Тестовая модель из CSV', 'Учебный образец', category_id
+    FROM import_products
+    RETURNING product_id, product_name
+)
+INSERT INTO public.stock_items (product_id, variant_id, available_quantity, current_price)
+SELECT added.product_id, source.variant_id, 5, source.price
+FROM added JOIN import_products AS source USING (product_name);
+COMMIT;
+SELECT COUNT(*) AS after_import FROM public.products;
