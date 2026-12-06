@@ -1,0 +1,24 @@
+        table_name        |         conname         | constraint_type
+--------------------------+-------------------------+-----------------
+ techno_world.stock_items | stock_items_price_ck    | CHECK
+ techno_world.stock_items | stock_items_quantity_ck | CHECK
+ techno_world.users       | users_password_hash_ck  | CHECK
+ techno_world.orders      | orders_status_ck        | CHECK
+ techno_world.order_items | order_items_price_ck    | CHECK
+ techno_world.order_items | order_items_quantity_ck | CHECK
+ techno_world.products    | products_category_fk    | FK
+ techno_world.stock_items | stock_items_product_fk  | FK
+ techno_world.stock_items | stock_items_variant_fk  | FK
+ techno_world.users       | users_role_fk           | FK
+ techno_world.orders      | orders_user_fk          | FK
+ techno_world.order_items | order_items_order_fk    | FK
+ techno_world.order_items | order_items_stock_fk    | FK
+ techno_world.categories  | categories_pk           | PK
+ techno_world.variants    | variants_pk             | PK
+ techno_world.roles       | roles_pk                | PK
+ techno_world.products    | products_pk             | PK
+ techno_world.stock_items | stock_items_pk          | PK
+ techno_world.users       | users_pk                | PK
+ techno_world.orders      | orders_pk               | PK
+ techno_world.order_items | order_items_pk          | PK
+(21 rows)

@@ -1,0 +1,15 @@
+ schema_name  | pk | fk | validated_checks
+--------------+----+----+------------------
+ book_world   |  8 |  7 |                6
+ mir_chasov   |  8 |  7 |                6
+ techno_world |  8 |  7 |                6
+(3 rows)
+
+ table_schema | tables
+--------------+--------
+ book_world   |      8
+ mir_chasov   |      8
+ techno_world |      8
+(3 rows)
+
+DO

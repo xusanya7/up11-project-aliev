@@ -1,0 +1,11 @@
+        relation        | pk | fk | validated_checks
+------------------------+----+----+------------------
+ book_world.categories  |  1 |  0 |                0
+ book_world.variants    |  1 |  0 |                0
+ book_world.roles       |  1 |  0 |                0
+ book_world.products    |  1 |  1 |                0
+ book_world.stock_items |  1 |  2 |                2
+ book_world.users       |  1 |  1 |                1
+ book_world.orders      |  1 |  1 |                1
+ book_world.order_items |  1 |  2 |                2
+(8 rows)
