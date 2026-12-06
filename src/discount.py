@@ -2,6 +2,20 @@
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 
+def calculate_discount(old_price, new_price):
+    old = Decimal(str(old_price))
+    new = Decimal(str(new_price))
+    return (old - new) / old * 100 if old != 0 else Decimal(0)
+
+
+def discount_color(discount):
+    if discount > 30:
+        return '#9A3412'
+    if discount > 15:
+        return '#2E8B57'
+    return None
+
+
 def calculate_price(amount, percent=25):
     try:
         price = Decimal(str(amount))

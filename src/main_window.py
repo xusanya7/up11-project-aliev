@@ -1,4 +1,5 @@
 import logging
+from decimal import Decimal
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -8,7 +9,7 @@ from PySide6.QtWidgets import (
     QScrollArea, QVBoxLayout, QWidget,
 )
 
-from .discount import calculate_price
+from .discount import calculate_discount, calculate_price, discount_color
 
 
 RESOURCES = Path(__file__).with_name('resources')
@@ -41,7 +42,7 @@ def load_product_image(image_name, resources=RESOURCES):
     return QPixmap(str(resources / 'picture.png')), True
 
 
-def create_card(product):
+def create_card(product, *, highlight_price=False, training_price=None):
     card = QFrame()
     card.setObjectName('card')
     card.setProperty('lowStock', product.quantity <= 3)
@@ -73,29 +74,41 @@ def create_card(product):
 
     prices = QVBoxLayout()
     prices.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-    price = QLabel('Цена уточняется')
-    price.setObjectName('price')
-    prices.addWidget(price)
-    if product.base_price is not None:
-        percent = 25 if product.recent_orders == 0 else 0
-        final_price = calculate_price(product.base_price, percent)
-        price.setText(f'{final_price:.2f} ₽')
-        if percent:
-            discount = QLabel(f'{product.base_price:.2f} ₽ · скидка {percent}%')
-            discount.setObjectName('discount')
-            prices.addWidget(discount)
+    add_price_labels(prices, product, highlight_price, training_price)
     layout.addLayout(prices)
     return card
 
 
+def add_price_labels(layout, product, highlight_price=False, training_price=None):
+    final_label = QLabel('Цена уточняется')
+    final_label.setObjectName('price')
+    layout.addWidget(final_label)
+    if product.base_price is None:
+        return
+
+    percent = 25 if product.recent_orders == 0 else 0
+    final_price = training_price if training_price is not None else calculate_price(product.base_price, percent)
+    discount = calculate_discount(product.base_price, final_price)
+    color = discount_color(discount)
+    final_label.setText(f'{final_price:.2f} ₽')
+    if highlight_price and color:
+        final_label.setStyleSheet(f'color: {color}; font-weight: bold;')
+    if discount > 0:
+        badge = QLabel(f'−{discount.quantize(Decimal("0.01")).normalize():f}%')
+        badge.setObjectName('discount')
+        badge.setStyleSheet(f'color: {color or "#175150"}; font-weight: bold;')
+        layout.addWidget(badge)
+
+
 class MainWindow(QMainWindow):
     def __init__(self, db, role_id=None, *, full_name=None, role_name=None, category=None,
-                 product_ids=()):
+                 product_ids=(), highlight_price=False):
         super().__init__()
         self.db = db
         self.role_id = role_id
         self.full_name = full_name
         self.role_name = role_name or 'Гость'
+        self.highlight_price = highlight_price
         self.login_window = None
         self.products = db.get_products()
         if product_ids:
@@ -215,7 +228,7 @@ class MainWindow(QMainWindow):
         content.setObjectName('catalogContents')
         layout = QVBoxLayout(content)
         for product in products:
-            layout.addWidget(create_card(product))
+            layout.addWidget(create_card(product, highlight_price=self.highlight_price))
         layout.addStretch()
         self.scroll.setWidget(content)
         self.count.setText(f'Товаров: {len(products)}')

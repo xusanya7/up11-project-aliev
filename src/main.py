@@ -17,6 +17,7 @@ def main():
     mode.add_argument('--overview', action='store_true', help='проверка соединения для упражнения 32')
     parser.add_argument('--category', help='начальный фильтр каталога')
     parser.add_argument('--only', type=int, nargs='+', default=(), help='показать выбранные ID товаров')
+    parser.add_argument('--discount-colors', action='store_true', help='режим проверки подсветки для пары 38')
     parser.add_argument('--log-file', help='путь журнала недоступных фотографий')
     args = parser.parse_args()
     logging.basicConfig(filename=args.log_file, encoding='utf-8' if args.log_file else None,
@@ -29,7 +30,7 @@ def main():
         if args.overview:
             window = ConnectionWindow(db)
         elif args.catalog:
-            window = MainWindow(db, category=args.category, product_ids=args.only)
+            window = MainWindow(db, category=args.category, product_ids=args.only, highlight_price=args.discount_colors)
         else:
             window = LoginWindow(db)
     except (DatabaseUnavailable, psycopg2.Error):
