@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -11,6 +12,7 @@ from .discount import calculate_price
 
 
 RESOURCES = Path(__file__).with_name('resources')
+LOGGER = logging.getLogger(__name__)
 ALIGN_CENTER = Qt.AlignmentFlag.AlignCenter
 STYLE = """
 QMainWindow, QScrollArea, QWidget#catalog, QWidget#catalogContents, QWidget#overview { background: white; color: #141c1f; }
@@ -32,6 +34,7 @@ def load_product_image(image_name, resources=RESOURCES):
             pixmap = QPixmap(str(photo))
             if not pixmap.isNull():
                 return pixmap, False
+    LOGGER.warning('Фото недоступно (%s). Используется picture.png.', image_name or 'NULL')
     return QPixmap(str(resources / 'picture.png')), True
 
 

@@ -1,0 +1,6 @@
+Фото недоступно (DEMO_MISSING.png). Используется picture.png.
+Фото недоступно (NULL). Используется picture.png.
+resources/picture.png существует.
+IMG_15_001.png: файл есть; загружено IMG_15_001.png.
+DEMO_MISSING.png: файл отсутствует; загружено picture.png.
+NULL: файл отсутствует; загружено picture.png.

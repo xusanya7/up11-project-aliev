@@ -1,4 +1,5 @@
 import argparse
+import logging
 import sys
 
 import psycopg2
@@ -15,7 +16,10 @@ def main():
     mode.add_argument('--overview', action='store_true', help='проверка соединения для упражнения 32')
     parser.add_argument('--category', help='начальный фильтр каталога')
     parser.add_argument('--only', type=int, nargs='+', default=(), help='показать выбранные ID товаров')
+    parser.add_argument('--log-file', help='путь журнала недоступных фотографий')
     args = parser.parse_args()
+    logging.basicConfig(filename=args.log_file, encoding='utf-8' if args.log_file else None,
+                        level=logging.WARNING, format='%(levelname)s %(message)s')
 
     app = QApplication(sys.argv[:1])
     db = Database()
