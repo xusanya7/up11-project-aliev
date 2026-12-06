@@ -6,6 +6,7 @@ import psycopg2
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from .database import Database, DatabaseUnavailable
+from .login_window import LoginWindow
 from .main_window import ConnectionWindow, MainWindow
 
 
@@ -27,8 +28,10 @@ def main():
     try:
         if args.overview:
             window = ConnectionWindow(db)
-        else:
+        elif args.catalog:
             window = MainWindow(db, category=args.category, product_ids=args.only)
+        else:
+            window = LoginWindow(db)
     except (DatabaseUnavailable, psycopg2.Error):
         QMessageBox.critical(None, 'Ошибка базы данных', 'Подключение к PostgreSQL недоступно.')
         db.close_all()
