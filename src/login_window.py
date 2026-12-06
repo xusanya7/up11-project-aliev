@@ -13,6 +13,7 @@ class LoginWindow(QWidget):
         self.user_id = None
         self.role_id = None
         self.main_window = None
+        self.full_name = None
         self._cancelled = False
         self.setWindowTitle('Мир рыбалки — Авторизация')
         self.resize(380, 230)
@@ -47,17 +48,17 @@ class LoginWindow(QWidget):
             self.login_input.setFocus()
             return
         try:
-            result = self.db.find_user(login)
+            result = self.db.find_profile(login)
             if result is None:
                 QMessageBox.warning(self, 'Проверка логина', 'Логин не найден.')
                 return
-            user_id, role_id = result
-            window = MainWindow(self.db, role_id=role_id, login=login)
+            window = MainWindow(self.db, role_id=result.role_id, full_name=result.full_name, role_name=result.role_name)
         except (DatabaseUnavailable, psycopg2.Error):
             QMessageBox.critical(self, 'Ошибка базы данных', 'Подключение к PostgreSQL недоступно.')
             return
-        self.user_id = user_id
-        self.role_id = role_id
+        self.user_id = result.user_id
+        self.role_id = result.role_id
+        self.full_name = result.full_name
         self.main_window = window
         window.show()
         self.close()

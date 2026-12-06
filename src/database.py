@@ -24,6 +24,19 @@ class Product(NamedTuple):
     recent_orders: int
 
 
+class UserProfile(NamedTuple):
+    user_id: int
+    role_id: int
+    last_name: str
+    first_name: str
+    patronymic: str | None
+    role_name: str
+
+    @property
+    def full_name(self):
+        return ' '.join(part for part in (self.last_name, self.first_name, self.patronymic) if part)
+
+
 class DatabaseUnavailable(RuntimeError):
     pass
 
@@ -74,6 +87,19 @@ class Database:
 
     def get_products(self):
         return [Product(*row) for row in self.execute_query(CATALOG_SQL)]
+
+    def find_profile(self, login):
+        sql = """
+            SELECT u.user_id, u.role_id, u.last_name, u.first_name, u.patronymic, r.role_name
+            FROM public.users AS u JOIN public.roles AS r USING (role_id)
+            WHERE u.login = %s
+              AND (inet_server_addr() IS NULL OR inet_server_addr() <<= '127.0.0.0/8'::inet
+                   OR inet_server_addr() = '::1'::inet)
+        """
+        with self.cursor() as cursor:
+            cursor.execute(sql, (login,))
+            record = cursor.fetchone()
+        return UserProfile(*record) if record is not None else None
 
     def find_user(self, login):
         with self.cursor() as cursor:

@@ -4,7 +4,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtWidgets import (
-    QComboBox, QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPushButton,
+    QComboBox, QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPushButton, QStyle,
     QScrollArea, QVBoxLayout, QWidget,
 )
 
@@ -89,12 +89,14 @@ def create_card(product):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, db, role_id=None, *, login=None, category=None,
+    def __init__(self, db, role_id=None, *, full_name=None, role_name=None, category=None,
                  product_ids=()):
         super().__init__()
         self.db = db
         self.role_id = role_id
-        self.login = login
+        self.full_name = full_name
+        self.role_name = role_name or 'Гость'
+        self.login_window = None
         self.products = db.get_products()
         if product_ids:
             self.products = [p for p in self.products if p.product_id in product_ids]
@@ -111,11 +113,22 @@ class MainWindow(QMainWindow):
         self.panel.setObjectName('catalog')
         outer = QVBoxLayout(self.panel)
         outer.setContentsMargins(22, 16, 22, 16)
-        title = QLabel('Мир рыбалки · Каталог')
-        title.setObjectName('heading')
-        outer.addWidget(title)
-        if self.login is not None:
-            outer.addWidget(QLabel(f'Логин {self.login}   ·   Роль {self.role_id}'))
+        header = QHBoxLayout()
+        logo = QLabel()
+        logo.setPixmap(QPixmap(str(RESOURCES / 'logo.png')).scaledToWidth(174, Qt.TransformationMode.SmoothTransformation))
+        header.addWidget(logo)
+        header.addStretch()
+        profile_icon = QLabel()
+        profile_icon.setPixmap(self.style().standardIcon(QStyle.StandardPixmap.SP_DirHomeIcon).pixmap(20, 20))
+        header.addWidget(profile_icon)
+        self.profile_label = QLabel(f'{self.full_name} ({self.role_name})' if self.full_name else 'Гость')
+        self.profile_label.setObjectName('profile')
+        self.profile_label.setStyleSheet('font-weight: bold; font-size: 14px;')
+        header.addWidget(self.profile_label)
+        self.logout_button = QPushButton('Выход')
+        self.logout_button.clicked.connect(self.logout)
+        header.addWidget(self.logout_button)
+        outer.addLayout(header)
 
         role_actions = QHBoxLayout()
         self.order_button = QPushButton('Оформить заказ')
@@ -179,6 +192,16 @@ class MainWindow(QMainWindow):
         if self.role_id == 1:
             count = self.db.execute_query('SELECT count(*) FROM public.roles')[0][0]
             QMessageBox.information(self, 'Админ-панель', f'Ролей в учебной базе: {count}.')
+
+    def logout(self):
+        answer = QMessageBox.question(self, 'Выход', 'Вернуться к окну входа?',
+                                      QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                                      QMessageBox.StandardButton.No)
+        if answer == QMessageBox.StandardButton.Yes:
+            from .login_window import LoginWindow
+            self.login_window = LoginWindow(self.db)
+            self.login_window.show()
+            self.close()
 
     def render_cards(self):
         category = self.categories.currentData()
