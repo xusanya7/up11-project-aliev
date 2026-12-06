@@ -13,6 +13,7 @@ class LoginWindow(QWidget):
         self.user_id = None
         self.role_id = None
         self.main_window = None
+        self._cancelled = False
         self.setWindowTitle('Мир рыбалки — Авторизация')
         self.resize(380, 230)
         self.setWindowIcon(QIcon(str(RESOURCES / 'icon.ico')))
@@ -30,8 +31,11 @@ class LoginWindow(QWidget):
         actions = QHBoxLayout()
         submit = QPushButton('Войти')
         submit.clicked.connect(self.check_login)
+        guest = QPushButton('Гость')
+        guest.clicked.connect(self.open_guest)
         cancel = QPushButton('Отмена')
-        cancel.clicked.connect(self.close)
+        cancel.clicked.connect(self.cancel)
+        actions.addWidget(guest)
         actions.addWidget(submit)
         actions.addWidget(cancel)
         layout.addLayout(actions)
@@ -57,3 +61,28 @@ class LoginWindow(QWidget):
         self.main_window = window
         window.show()
         self.close()
+
+    def open_guest(self):
+        try:
+            self.main_window = MainWindow(self.db)
+        except (DatabaseUnavailable, psycopg2.Error):
+            QMessageBox.critical(self, 'Ошибка базы данных', 'Подключение к PostgreSQL недоступно.')
+            return
+        self.main_window.show()
+        self.close()
+
+    def cancel(self):
+        self._cancelled = True
+        self.close()
+
+    def closeEvent(self, event):
+        if self._cancelled or self.main_window is not None or self.login_input.text().strip():
+            event.accept()
+            return
+        try:
+            self.main_window = MainWindow(self.db)
+        except (DatabaseUnavailable, psycopg2.Error):
+            event.accept()
+            return
+        self.main_window.show()
+        event.accept()

@@ -4,7 +4,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtWidgets import (
-    QComboBox, QFrame, QHBoxLayout, QLabel, QMainWindow,
+    QComboBox, QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPushButton,
     QScrollArea, QVBoxLayout, QWidget,
 )
 
@@ -20,6 +20,9 @@ QLabel { color: #141c1f; font: 14px Calibri; }
 QLabel#heading { font-size: 24px; font-weight: bold; }
 QLabel#productName, QLabel#price { font-weight: bold; font-size: 17px; }
 QLabel#discount { color: #175150; }
+QMessageBox { background: white; }
+QPushButton { color: #141c1f; background: #d2f6e7; border: 1px solid #70b2af; padding: 6px 11px; border-radius: 4px; }
+QPushButton:hover { background: #bce7d7; }
 QFrame#card { border: 1px solid #70b2af; border-radius: 6px; background: #f3fbf7; }
 QFrame#card[lowStock="true"] { background: #ff8080; }
 QComboBox { color: #141c1f; background: #d2f6e7; border: 1px solid #70b2af; padding: 5px 10px; min-width: 180px; }
@@ -86,10 +89,12 @@ def create_card(product):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, db, role_id=None, *, login=None, category=None, product_ids=()):
+    def __init__(self, db, role_id=None, *, login=None, category=None,
+                 product_ids=()):
         super().__init__()
         self.db = db
         self.role_id = role_id
+        self.login = login
         self.products = db.get_products()
         if product_ids:
             self.products = [p for p in self.products if p.product_id in product_ids]
@@ -98,6 +103,10 @@ class MainWindow(QMainWindow):
         self.resize(960, 680)
         self.setStyleSheet(STYLE)
 
+        self.setup_ui(category)
+        self.setup_role_interface()
+
+    def setup_ui(self, category=None):
         self.panel = QWidget()
         self.panel.setObjectName('catalog')
         outer = QVBoxLayout(self.panel)
@@ -105,8 +114,20 @@ class MainWindow(QMainWindow):
         title = QLabel('Мир рыбалки · Каталог')
         title.setObjectName('heading')
         outer.addWidget(title)
-        if login is not None:
-            outer.addWidget(QLabel(f'Логин {login}   ·   Роль {role_id}'))
+        if self.login is not None:
+            outer.addWidget(QLabel(f'Логин {self.login}   ·   Роль {self.role_id}'))
+
+        role_actions = QHBoxLayout()
+        self.order_button = QPushButton('Оформить заказ')
+        self.order_button.clicked.connect(self.show_customer_action)
+        self.manager_button = QPushButton('Заказы (менеджер)')
+        self.manager_button.clicked.connect(self.show_orders)
+        self.admin_button = QPushButton('Админ-панель')
+        self.admin_button.clicked.connect(self.show_admin)
+        for button in (self.order_button, self.manager_button, self.admin_button):
+            role_actions.addWidget(button)
+        role_actions.addStretch()
+        outer.addLayout(role_actions)
         controls = QHBoxLayout()
         controls.addWidget(QLabel('Категория'))
         self.categories = QComboBox()
@@ -134,6 +155,30 @@ class MainWindow(QMainWindow):
         self.categories.currentIndexChanged.connect(self.render_cards)
         self.sort.currentIndexChanged.connect(self.render_cards)
         self.render_cards()
+
+    def setup_role_interface(self):
+        permissions = (
+            (self.order_button, self.role_id == 3),
+            (self.manager_button, self.role_id in (1, 2)),
+            (self.admin_button, self.role_id == 1),
+        )
+        for button, allowed in permissions:
+            button.setVisible(allowed)
+            button.setEnabled(allowed)
+
+    def show_customer_action(self):
+        if self.role_id == 3:
+            QMessageBox.information(self, 'Оформление заказа', 'Точка входа покупателя в модуль оформления.')
+
+    def show_orders(self):
+        if self.role_id in (1, 2):
+            count = self.db.execute_query('SELECT count(*) FROM public.orders')[0][0]
+            QMessageBox.information(self, 'Заказы', f'Заказов в учебной базе: {count}.')
+
+    def show_admin(self):
+        if self.role_id == 1:
+            count = self.db.execute_query('SELECT count(*) FROM public.roles')[0][0]
+            QMessageBox.information(self, 'Админ-панель', f'Ролей в учебной базе: {count}.')
 
     def render_cards(self):
         category = self.categories.currentData()
