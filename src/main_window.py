@@ -2,15 +2,152 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon, QPixmap
-from PySide6.QtWidgets import QLabel, QMainWindow, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QComboBox, QFrame, QHBoxLayout, QLabel, QMainWindow,
+    QScrollArea, QVBoxLayout, QWidget,
+)
+
+from .discount import calculate_price
+
 
 RESOURCES = Path(__file__).with_name('resources')
 ALIGN_CENTER = Qt.AlignmentFlag.AlignCenter
 STYLE = """
-QMainWindow, QWidget#overview { background: white; color: #141c1f; }
+QMainWindow, QScrollArea, QWidget#catalog, QWidget#catalogContents, QWidget#overview { background: white; color: #141c1f; }
 QLabel { color: #141c1f; font: 14px Calibri; }
 QLabel#heading { font-size: 24px; font-weight: bold; }
+QLabel#productName, QLabel#price { font-weight: bold; font-size: 17px; }
+QLabel#discount { color: #175150; }
+QFrame#card { border: 1px solid #70b2af; border-radius: 6px; background: #f3fbf7; }
+QFrame#card[lowStock="true"] { background: #ff8080; }
+QComboBox { color: #141c1f; background: #d2f6e7; border: 1px solid #70b2af; padding: 5px 10px; min-width: 180px; }
+QComboBox QAbstractItemView { color: #141c1f; background: white; selection-background-color: #d2f6e7; selection-color: #141c1f; }
 """
+
+
+def load_product_image(image_name, resources=RESOURCES):
+    if image_name and image_name == Path(image_name).name:
+        photo = resources / 'Images' / image_name
+        if photo.is_file():
+            pixmap = QPixmap(str(photo))
+            if not pixmap.isNull():
+                return pixmap, False
+    return QPixmap(str(resources / 'picture.png')), True
+
+
+def create_card(product):
+    card = QFrame()
+    card.setObjectName('card')
+    card.setProperty('lowStock', product.quantity <= 3)
+    layout = QHBoxLayout(card)
+    layout.setContentsMargins(12, 9, 12, 9)
+
+    image = QLabel(alignment=ALIGN_CENTER)
+    image.setFixedSize(100, 100)
+    pixmap, fallback = load_product_image(product.image_name)
+    if pixmap.isNull():
+        image.setText('Фото недоступно')
+    else:
+        image.setPixmap(pixmap.scaled(100, 100, Qt.AspectRatioMode.KeepAspectRatio,
+                                      Qt.TransformationMode.SmoothTransformation))
+    image.setToolTip('Заглушка picture.png' if fallback else product.image_name)
+    image.setProperty('fallback', fallback)
+    layout.addWidget(image)
+
+    details = QVBoxLayout()
+    title = QLabel(f'{product.manufacturer} | {product.name}')
+    title.setObjectName('productName')
+    details.addWidget(title)
+    details.addWidget(QLabel(f'Категория\u00a0{product.category}'))
+    composition = QLabel(f'Состав\u00a0{product.composition}')
+    composition.setWordWrap(True)
+    details.addWidget(composition)
+    details.addWidget(QLabel(f'В наличии\u00a0{product.quantity} шт.'))
+    layout.addLayout(details, 1)
+
+    prices = QVBoxLayout()
+    prices.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+    price = QLabel('Цена уточняется')
+    price.setObjectName('price')
+    prices.addWidget(price)
+    if product.base_price is not None:
+        percent = 25 if product.recent_orders == 0 else 0
+        final_price = calculate_price(product.base_price, percent)
+        price.setText(f'{final_price:.2f} ₽')
+        if percent:
+            discount = QLabel(f'{product.base_price:.2f} ₽ · скидка {percent}%')
+            discount.setObjectName('discount')
+            prices.addWidget(discount)
+    layout.addLayout(prices)
+    return card
+
+
+class MainWindow(QMainWindow):
+    def __init__(self, db, role_id=None, *, login=None, category=None, product_ids=()):
+        super().__init__()
+        self.db = db
+        self.role_id = role_id
+        self.products = db.get_products()
+        if product_ids:
+            self.products = [p for p in self.products if p.product_id in product_ids]
+        self.setWindowTitle('Мир рыбалки — Каталог')
+        self.setWindowIcon(QIcon(str(RESOURCES / 'icon.ico')))
+        self.resize(960, 680)
+        self.setStyleSheet(STYLE)
+
+        self.panel = QWidget()
+        self.panel.setObjectName('catalog')
+        outer = QVBoxLayout(self.panel)
+        outer.setContentsMargins(22, 16, 22, 16)
+        title = QLabel('Мир рыбалки · Каталог')
+        title.setObjectName('heading')
+        outer.addWidget(title)
+        if login is not None:
+            outer.addWidget(QLabel(f'Логин {login}   ·   Роль {role_id}'))
+        controls = QHBoxLayout()
+        controls.addWidget(QLabel('Категория'))
+        self.categories = QComboBox()
+        self.categories.addItem('Все', None)
+        for name in sorted({p.category for p in self.products}):
+            self.categories.addItem(name, name)
+        controls.addWidget(self.categories)
+        controls.addWidget(QLabel('Сортировка'))
+        self.sort = QComboBox()
+        self.sort.addItems(['По каталогу', 'Цена по возрастанию', 'Цена по убыванию'])
+        controls.addWidget(self.sort)
+        controls.addStretch()
+        self.count = QLabel()
+        controls.addWidget(self.count)
+        outer.addLayout(controls)
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        outer.addWidget(self.scroll, 1)
+        self.setCentralWidget(self.panel)
+
+        if category:
+            index = self.categories.findData(category)
+            if index >= 0:
+                self.categories.setCurrentIndex(index)
+        self.categories.currentIndexChanged.connect(self.render_cards)
+        self.sort.currentIndexChanged.connect(self.render_cards)
+        self.render_cards()
+
+    def render_cards(self):
+        category = self.categories.currentData()
+        products = [p for p in self.products if category is None or p.category == category]
+        if self.sort.currentIndex():
+            available = [p for p in products if p.base_price is not None]
+            available.sort(key=lambda p: calculate_price(p.base_price, 25 if p.recent_orders == 0 else 0),
+                           reverse=self.sort.currentIndex() == 2)
+            products = available + [p for p in products if p.base_price is None]
+        content = QWidget()
+        content.setObjectName('catalogContents')
+        layout = QVBoxLayout(content)
+        for product in products:
+            layout.addWidget(create_card(product))
+        layout.addStretch()
+        self.scroll.setWidget(content)
+        self.count.setText(f'Товаров: {len(products)}')
 
 
 class ConnectionWindow(QMainWindow):

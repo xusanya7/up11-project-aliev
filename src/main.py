@@ -1,18 +1,30 @@
+import argparse
 import sys
 
 import psycopg2
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from .database import Database, DatabaseUnavailable
-from .main_window import ConnectionWindow
+from .main_window import ConnectionWindow, MainWindow
 
 
 def main():
+    parser = argparse.ArgumentParser(description='Учебный каталог «Мир рыбалки»')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--catalog', action='store_true', help='каталог для упражнений 33–34')
+    mode.add_argument('--overview', action='store_true', help='проверка соединения для упражнения 32')
+    parser.add_argument('--category', help='начальный фильтр каталога')
+    parser.add_argument('--only', type=int, nargs='+', default=(), help='показать выбранные ID товаров')
+    args = parser.parse_args()
+
     app = QApplication(sys.argv[:1])
     db = Database()
     app.aboutToQuit.connect(db.close_all)
     try:
-        window = ConnectionWindow(db)
+        if args.overview:
+            window = ConnectionWindow(db)
+        else:
+            window = MainWindow(db, category=args.category, product_ids=args.only)
     except (DatabaseUnavailable, psycopg2.Error):
         QMessageBox.critical(None, 'Ошибка базы данных', 'Подключение к PostgreSQL недоступно.')
         db.close_all()
