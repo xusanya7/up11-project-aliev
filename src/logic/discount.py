@@ -3,6 +3,7 @@ from datetime import date
 
 import psycopg2
 
+from .add_product import add_product
 from .logic import apply_discount, validated_price
 
 
