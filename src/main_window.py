@@ -2,8 +2,8 @@ import logging
 from decimal import Decimal
 from pathlib import Path
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QIcon, QPixmap
+from PySide6.QtCore import Qt, QVariantAnimation
+from PySide6.QtGui import QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QComboBox, QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPushButton, QStyle,
     QScrollArea, QVBoxLayout, QWidget,
@@ -42,8 +42,35 @@ def load_product_image(image_name, resources=RESOURCES):
     return QPixmap(str(resources / 'picture.png')), True
 
 
+class ProductCard(QFrame):
+    def __init__(self):
+        super().__init__()
+        self.border_color = QColor('#70B2AF')
+        self.animation = QVariantAnimation(self)
+        self.animation.setDuration(160)
+        self.animation.valueChanged.connect(self.update_border)
+
+    def update_border(self, color):
+        self.border_color = color
+        self.setStyleSheet(f'QFrame#card {{ border-color: {color.name()}; }}')
+
+    def animate_border(self, target):
+        self.animation.stop()
+        self.animation.setStartValue(self.border_color)
+        self.animation.setEndValue(QColor(target))
+        self.animation.start()
+
+    def enterEvent(self, event):
+        self.animate_border('#145F5A')
+        super().enterEvent(event)
+
+    def leaveEvent(self, event):
+        self.animate_border('#70B2AF')
+        super().leaveEvent(event)
+
+
 def create_card(product, *, highlight_price=False, training_price=None):
-    card = QFrame()
+    card = ProductCard()
     card.setObjectName('card')
     card.setProperty('lowStock', product.quantity <= 3)
     layout = QHBoxLayout(card)
@@ -80,8 +107,15 @@ def create_card(product, *, highlight_price=False, training_price=None):
 
 
 def add_price_labels(layout, product, highlight_price=False, training_price=None):
+    old_label = QLabel()
+    old_label.setObjectName('oldPrice')
+    old_label.setStyleSheet('color: #C62828;')
+    old_label.hide()
+    layout.addWidget(old_label)
+
     final_label = QLabel('Цена уточняется')
     final_label.setObjectName('price')
+    final_label.setStyleSheet('color: black; font-weight: bold;')
     layout.addWidget(final_label)
     if product.base_price is None:
         return
@@ -94,6 +128,8 @@ def add_price_labels(layout, product, highlight_price=False, training_price=None
     if highlight_price and color:
         final_label.setStyleSheet(f'color: {color}; font-weight: bold;')
     if discount > 0:
+        old_label.setText(f'<s>{product.base_price:.2f} ₽</s>')
+        old_label.show()
         badge = QLabel(f'−{discount.quantize(Decimal("0.01")).normalize():f}%')
         badge.setObjectName('discount')
         badge.setStyleSheet(f'color: {color or "#175150"}; font-weight: bold;')
