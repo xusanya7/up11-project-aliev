@@ -16,6 +16,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--catalog', action='store_true', help='каталог для упражнений 33–34')
     mode.add_argument('--overview', action='store_true', help='проверка соединения для упражнения 32')
+    mode.add_argument('--review-sales', action='store_true', help='учебный вход с демонстрацией скидок и нулевого остатка')
     parser.add_argument('--category', help='начальный фильтр каталога')
     parser.add_argument('--only', type=int, nargs='+', default=(), help='показать выбранные ID товаров')
     parser.add_argument('--discount-colors', action='store_true', help='режим проверки подсветки для пары 38')
@@ -38,7 +39,7 @@ def main():
                 highlight_price=args.discount_colors or args.stock_lesson, stock_lesson=args.stock_lesson,
             )
         else:
-            window = LoginWindow(db)
+            window = LoginWindow(db, stock_lesson=args.review_sales)
     except (DatabaseUnavailable, psycopg2.Error):
         QMessageBox.critical(None, 'Ошибка базы данных', 'Подключение к PostgreSQL недоступно.')
         db.close_all()

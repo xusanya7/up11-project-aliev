@@ -7,10 +7,11 @@ from .main_window import MainWindow, RESOURCES
 
 
 class LoginWindow(QWidget):
-    def __init__(self, db):
+    def __init__(self, db, *, stock_lesson=False):
         """Настроить форму, кнопки и обработчики локального учебного входа."""
         super().__init__()
         self.db = db
+        self.stock_lesson = stock_lesson
         self.user_id = None
         self.role_id = None
         self.main_window = None
@@ -55,7 +56,8 @@ class LoginWindow(QWidget):
             if result is None:
                 QMessageBox.warning(self, 'Проверка логина', 'Логин не найден.')
                 return
-            window = MainWindow(self.db, role_id=result.role_id, full_name=result.full_name, role_name=result.role_name)
+            window = MainWindow(self.db, role_id=result.role_id, full_name=result.full_name, role_name=result.role_name,
+                                stock_lesson=self.stock_lesson, highlight_price=self.stock_lesson)
         except (DatabaseUnavailable, psycopg2.Error):
             QMessageBox.critical(self, 'Ошибка базы данных', 'Подключение к PostgreSQL недоступно.')
             return
@@ -69,7 +71,7 @@ class LoginWindow(QWidget):
     def open_guest(self):
         """Открыть каталог без профиля и действий покупателя."""
         try:
-            self.main_window = MainWindow(self.db)
+            self.main_window = MainWindow(self.db, stock_lesson=self.stock_lesson, highlight_price=self.stock_lesson)
         except (DatabaseUnavailable, psycopg2.Error):
             QMessageBox.critical(self, 'Ошибка базы данных', 'Подключение к PostgreSQL недоступно.')
             return
@@ -87,7 +89,7 @@ class LoginWindow(QWidget):
             event.accept()
             return
         try:
-            self.main_window = MainWindow(self.db)
+            self.main_window = MainWindow(self.db, stock_lesson=self.stock_lesson, highlight_price=self.stock_lesson)
         except (DatabaseUnavailable, psycopg2.Error):
             event.accept()
             return

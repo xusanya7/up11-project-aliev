@@ -318,7 +318,7 @@ class MainWindow(QMainWindow):
                                       QMessageBox.StandardButton.No)
         if answer == QMessageBox.StandardButton.Yes:
             from .login_window import LoginWindow
-            self.login_window = LoginWindow(self.db)
+            self.login_window = LoginWindow(self.db, stock_lesson=self.stock_lesson)
             self.login_window.show()
             self.close()
 
