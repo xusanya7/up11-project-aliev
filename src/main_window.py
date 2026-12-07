@@ -2,6 +2,7 @@ import logging
 from decimal import Decimal
 from pathlib import Path
 
+import psycopg2
 from PySide6.QtCore import Qt, QVariantAnimation
 from PySide6.QtGui import QColor, QFont, QIcon, QPixmap
 from PySide6.QtWidgets import (
@@ -9,6 +10,7 @@ from PySide6.QtWidgets import (
     QScrollArea, QVBoxLayout, QWidget,
 )
 
+from .database import DatabaseUnavailable
 from .discount import DISCOUNT_PERCENT, calculate_discount, calculate_price, discount_color
 
 
@@ -27,6 +29,7 @@ QLabel { color: #000000; font: 14px Calibri; }
 QLabel#heading { font-size: 24px; font-weight: bold; }
 QLabel#productName, QLabel#price { font-weight: bold; font-size: 17px; }
 QLabel#discount { color: #175150; }
+QLabel#catalog_status { color: #9a3412; padding: 3px; }
 QMessageBox { background: white; }
 QPushButton { color: #000000; background: #D2F6E7; border: 1px solid #70b2af; padding: 6px 11px; border-radius: 4px; }
 QPushButton:hover { background: #bce7d7; }
@@ -183,6 +186,7 @@ class MainWindow(QMainWindow):
         self.highlight_price = highlight_price
         self.stock_lesson = stock_lesson
         self.product_ids = set(product_ids)
+        self.products = None
         self.login_window = None
         self.setWindowTitle('Мир рыбалки — Каталог')
         self.setWindowIcon(QIcon(str(RESOURCES / 'icon.ico')))
@@ -253,6 +257,11 @@ class MainWindow(QMainWindow):
         self.search_input.setObjectName('search_input')
         self.search_input.setPlaceholderText('Поиск по названию или описанию')
         outer.addWidget(self.search_input)
+        self.catalog_status = QLabel()
+        self.catalog_status.setObjectName('catalog_status')
+        self.catalog_status.setWordWrap(True)
+        self.catalog_status.hide()
+        outer.addWidget(self.catalog_status)
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         outer.addWidget(self.scroll, 1)
@@ -315,10 +324,19 @@ class MainWindow(QMainWindow):
 
     def load_products(self):
         """Перестроить каталог после любого изменения фильтров или поиска."""
-        products = self.db.get_products(
-            category=self.categories.currentData(), manufacturer=self.manufacturers.currentData(),
-            search=self.search_input.text(), sort=self.sort.currentIndex(),
-        )
+        try:
+            products = self.db.get_products(
+                category=self.categories.currentData(), manufacturer=self.manufacturers.currentData(),
+                search=self.search_input.text(), sort=self.sort.currentIndex(),
+            )
+        except (DatabaseUnavailable, psycopg2.Error) as error:
+            if self.products is None:
+                raise
+            LOGGER.warning('Не удалось обновить каталог (%s).', type(error).__name__)
+            self.catalog_status.setText('Каталог временно недоступен. Показаны предыдущие результаты.')
+            self.catalog_status.show()
+            return
+        self.catalog_status.hide()
         self.products = [p for p in products if not self.product_ids or p.product_id in self.product_ids]
         content = QWidget()
         content.setObjectName('catalogContents')
