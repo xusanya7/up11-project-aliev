@@ -67,7 +67,8 @@ class RoleAndPriceTests(unittest.TestCase):
         no_discount, discounted = products[:2]
         self.assertGreater(no_discount.recent_orders, 0)
         self.assertEqual(discounted.recent_orders, 0)
-        a = create_card(no_discount); b = create_card(discounted)
+        a = create_card(no_discount)
+        b = create_card(discounted)
         self.assertTrue(a.findChild(QLabel, 'oldPrice').isHidden())
         old = b.findChild(QLabel, 'oldPrice')
         self.assertFalse(old.isHidden())

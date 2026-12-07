@@ -11,6 +11,7 @@ from .main_window import ConnectionWindow, MainWindow, configure_application
 
 
 def main():
+    """Запустить форму входа или выбранный учебный режим каталога."""
     parser = argparse.ArgumentParser(description='Учебный каталог «Мир рыбалки»')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--catalog', action='store_true', help='каталог для упражнений 33–34')

@@ -15,9 +15,14 @@ from .discount import DISCOUNT_PERCENT, calculate_discount, calculate_price, dis
 RESOURCES = Path(__file__).with_name('resources')
 LOGGER = logging.getLogger(__name__)
 ALIGN_CENTER = Qt.AlignmentFlag.AlignCenter
+LOW_STOCK_LIMIT = 3
+CARD_BORDER = '#70B2AF'
+HOVER_BORDER = '#145F5A'
+HOVER_DURATION_MS = 160
+PRICE_PRECISION = Decimal('0.01')
 STYLE = """
 QMainWindow, QScrollArea, QWidget#catalog, QWidget#catalogContents, QWidget#overview, QWidget#loginWindow, QDialog { background: #FFFFFF; color: #000000; }
-QWidget#catalogHeader { background: #D2F6E7; border-radius: 6px; }
+QWidget#catalog_header { background: #D2F6E7; border-radius: 6px; }
 QLabel { color: #000000; font: 14px Calibri; }
 QLabel#heading { font-size: 24px; font-weight: bold; }
 QLabel#productName, QLabel#price { font-weight: bold; font-size: 17px; }
@@ -31,17 +36,19 @@ QFrame#card { border: 1px solid #70b2af; border-radius: 6px; background: #FFFFFF
 QFrame#card[lowStock="true"] { background: #ff8080; }
 QFrame#card[lessonOutOfStock="true"] { background: #ADD8E6; }
 QComboBox, QLineEdit { color: #000000; background: #D2F6E7; border: 1px solid #70b2af; padding: 5px 10px; }
-QLineEdit#searchInput { background: #FFFFFF; }
+QLineEdit#search_input { background: #FFFFFF; }
 QComboBox QAbstractItemView { color: #141c1f; background: white; selection-background-color: #d2f6e7; selection-color: #141c1f; }
 """
 
 def configure_application(app):
+    """Применить общий стиль, шрифт и иконку ко всем окнам."""
     app.setFont(QFont('Calibri'))
     app.setWindowIcon(QIcon(str(RESOURCES / 'icon.ico')))
     app.setStyleSheet(STYLE)
 
 
 def load_product_image(image_name, resources=RESOURCES):
+    """Загрузить фотографию или вернуть готовую заглушку."""
     if image_name and image_name == Path(image_name).name:
         photo = resources / 'Images' / image_name
         if photo.is_file():
@@ -54,37 +61,43 @@ def load_product_image(image_name, resources=RESOURCES):
 
 class ProductCard(QFrame):
     def __init__(self):
+        """Подготовить плавное изменение цвета рамки карточки."""
         super().__init__()
-        self.border_color = QColor('#70B2AF')
+        self.border_color = QColor(CARD_BORDER)
         self.animation = QVariantAnimation(self)
-        self.animation.setDuration(160)
+        self.animation.setDuration(HOVER_DURATION_MS)
         self.animation.valueChanged.connect(self.update_border)
 
     def update_border(self, color):
+        """Обновить цвет рамки на текущем шаге анимации."""
         self.border_color = color
         self.setStyleSheet(f'QFrame#card {{ border-color: {color.name()}; }}')
 
     def animate_border(self, target):
+        """Запустить переход от текущего цвета рамки к целевому."""
         self.animation.stop()
         self.animation.setStartValue(self.border_color)
         self.animation.setEndValue(QColor(target))
         self.animation.start()
 
     def enterEvent(self, event):
-        self.animate_border('#145F5A')
+        """Запустить подсветку рамки при наведении мыши."""
+        self.animate_border(HOVER_BORDER)
         super().enterEvent(event)
 
     def leaveEvent(self, event):
-        self.animate_border('#70B2AF')
+        """Вернуть обычную рамку после ухода указателя."""
+        self.animate_border(CARD_BORDER)
         super().leaveEvent(event)
 
 
 def create_card(product, *, highlight_price=False, training_price=None, stock_lesson=False, order=None):
+    """Отрисовать карточку и состояние доступности конкретной модели."""
     card = ProductCard()
     card.setObjectName('card')
     sold_out = product.quantity == 0
     card.setProperty('lessonOutOfStock', stock_lesson and sold_out)
-    card.setProperty('lowStock', not stock_lesson and product.quantity <= 3)
+    card.setProperty('lowStock', not stock_lesson and product.quantity <= LOW_STOCK_LIMIT)
     layout = QHBoxLayout(card)
     layout.setContentsMargins(12, 9, 12, 9)
 
@@ -113,7 +126,7 @@ def create_card(product, *, highlight_price=False, training_price=None, stock_le
 
     prices = QVBoxLayout()
     prices.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-
+    # В учебном режиме отсутствие товара всегда важнее зелёной цены.
     add_price_labels(prices, product, highlight_price, training_price, stock_lesson and sold_out)
     if order is not None:
         order_button = QPushButton('Оформить заказ')
@@ -127,6 +140,7 @@ def create_card(product, *, highlight_price=False, training_price=None, stock_le
 
 
 def add_price_labels(layout, product, highlight_price=False, training_price=None, stock_priority=False):
+    """Показать базовую и итоговую стоимость с учётом правила скидки."""
     old_label = QLabel()
     old_label.setObjectName('oldPrice')
     old_label.setStyleSheet('color: #C62828;')
@@ -140,6 +154,7 @@ def add_price_labels(layout, product, highlight_price=False, training_price=None
     if product.base_price is None:
         return
 
+    # Скидка действует только для моделей без заказов за прошедший месяц.
     percent = DISCOUNT_PERCENT if product.recent_orders == 0 else 0
     final_price = training_price if training_price is not None else calculate_price(product.base_price, percent)
     discount = calculate_discount(product.base_price, final_price)
@@ -150,7 +165,7 @@ def add_price_labels(layout, product, highlight_price=False, training_price=None
     if discount > 0:
         old_label.setText(f'<s>{product.base_price:.2f} ₽</s>')
         old_label.show()
-        badge = QLabel(f'−{discount.quantize(Decimal("0.01")).normalize():f}%')
+        badge = QLabel(f'−{discount.quantize(PRICE_PRECISION).normalize():f}%')
         badge.setObjectName('discount')
         badge.setStyleSheet(f'color: {color or "#175150"}; font-weight: bold;')
         layout.addWidget(badge)
@@ -159,6 +174,7 @@ def add_price_labels(layout, product, highlight_price=False, training_price=None
 class MainWindow(QMainWindow):
     def __init__(self, db, role_id=None, *, full_name=None, role_name=None, category=None,
                  product_ids=(), highlight_price=False, stock_lesson=False):
+        """Построить каталог для заданной роли и режима."""
         super().__init__()
         self.db = db
         self.role_id = role_id
@@ -177,15 +193,16 @@ class MainWindow(QMainWindow):
         self.setup_role_interface()
 
     def setup_ui(self, category=None):
+        """Собрать шапку, переключатели каталога и область карточек."""
         self.panel = QWidget()
         self.panel.setObjectName('catalog')
         outer = QVBoxLayout(self.panel)
         outer.setContentsMargins(22, 16, 22, 16)
         header_widget = QWidget()
-        header_widget.setObjectName('catalogHeader')
+        header_widget.setObjectName('catalog_header')
         header = QHBoxLayout(header_widget)
         logo = QLabel()
-        logo.setObjectName('catalogLogo')
+        logo.setObjectName('catalog_logo')
         logo.setPixmap(QPixmap(str(RESOURCES / 'logo.png')).scaledToWidth(174, Qt.TransformationMode.SmoothTransformation))
         header.addWidget(logo)
         header.addStretch()
@@ -233,7 +250,7 @@ class MainWindow(QMainWindow):
         controls.addWidget(self.count)
         outer.addLayout(controls)
         self.search_input = QLineEdit()
-        self.search_input.setObjectName('searchInput')
+        self.search_input.setObjectName('search_input')
         self.search_input.setPlaceholderText('Поиск по названию или описанию')
         outer.addWidget(self.search_input)
         self.scroll = QScrollArea()
@@ -252,7 +269,8 @@ class MainWindow(QMainWindow):
         self.load_products()
 
     def setup_role_interface(self):
-
+        """Открыть доступ только к действиям текущей роли пользователя."""
+        # У гостя роль не задана. Он может пользоваться только каталогом.
         permissions = (
             (self.order_button, self.role_id == 3),
             (self.manager_button, self.role_id in (1, 2)),
@@ -263,24 +281,29 @@ class MainWindow(QMainWindow):
             button.setEnabled(allowed)
 
     def show_customer_action(self):
+        """Открыть учебный вход в оформление заказа покупателя."""
         if self.role_id == 3:
             QMessageBox.information(self, 'Оформление заказа', 'Точка входа покупателя в модуль оформления.')
 
     def order_product(self, product):
+        """Открыть учебное действие только для доступной модели."""
         if self.role_id == 3 and product.quantity > 0:
             QMessageBox.information(self, 'Оформление заказа', f'{product.name} · доступно {product.quantity} шт.')
 
     def show_orders(self):
+        """Показать учебный результат запроса заказов для сотрудника."""
         if self.role_id in (1, 2):
             count = self.db.execute_query('SELECT count(*) FROM public.orders')[0][0]
             QMessageBox.information(self, 'Заказы', f'Заказов в учебной базе: {count}.')
 
     def show_admin(self):
+        """Показать результат проверки справочника ролей администратору."""
         if self.role_id == 1:
             count = self.db.execute_query('SELECT count(*) FROM public.roles')[0][0]
             QMessageBox.information(self, 'Админ-панель', f'Ролей в учебной базе: {count}.')
 
     def logout(self):
+        """Вернуть пользователя к форме входа после подтверждения."""
         answer = QMessageBox.question(self, 'Выход', 'Вернуться к окну входа?',
                                       QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                                       QMessageBox.StandardButton.No)
@@ -291,6 +314,7 @@ class MainWindow(QMainWindow):
             self.close()
 
     def load_products(self):
+        """Перестроить каталог после любого изменения фильтров или поиска."""
         products = self.db.get_products(
             category=self.categories.currentData(), manufacturer=self.manufacturers.currentData(),
             search=self.search_input.text(), sort=self.sort.currentIndex(),
@@ -311,6 +335,7 @@ class MainWindow(QMainWindow):
 
 class ConnectionWindow(QMainWindow):
     def __init__(self, db):
+        """Показать статус подключения и число записей каталога."""
         super().__init__()
         self.db = db
         self.setWindowTitle('Мир рыбалки — PostgreSQL')
@@ -333,5 +358,6 @@ class ConnectionWindow(QMainWindow):
         self.setCentralWidget(panel)
 
     def closeEvent(self, event):
+        """Освободить пул учебной демонстрации подключения."""
         self.db.close_all()
         event.accept()

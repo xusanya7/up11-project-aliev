@@ -8,6 +8,7 @@ from .main_window import MainWindow, RESOURCES
 
 class LoginWindow(QWidget):
     def __init__(self, db):
+        """Настроить форму, кнопки и обработчики локального учебного входа."""
         super().__init__()
         self.db = db
         self.user_id = None
@@ -43,6 +44,7 @@ class LoginWindow(QWidget):
         layout.addLayout(actions)
 
     def check_login(self):
+        """Проверить логин и открыть каталог с найденным профилем."""
         login = self.login_input.text().strip()
         if not login:
             QMessageBox.warning(self, 'Проверка логина', 'Введите логин.')
@@ -65,6 +67,7 @@ class LoginWindow(QWidget):
         self.close()
 
     def open_guest(self):
+        """Открыть каталог без профиля и действий покупателя."""
         try:
             self.main_window = MainWindow(self.db)
         except (DatabaseUnavailable, psycopg2.Error):
@@ -74,10 +77,12 @@ class LoginWindow(QWidget):
         self.close()
 
     def cancel(self):
+        """Закрыть форму с явным отказом от входа."""
         self._cancelled = True
         self.close()
 
     def closeEvent(self, event):
+        """Преобразовать закрытие пустой формы в гостевой вход."""
         if self._cancelled or self.main_window is not None or self.login_input.text().strip():
             event.accept()
             return

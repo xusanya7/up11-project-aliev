@@ -36,6 +36,7 @@ class UserProfile(NamedTuple):
 
     @property
     def full_name(self):
+        """Собрать отображаемое ФИО без пропуска для отсутствующего отчества."""
         return ' '.join(part for part in (self.last_name, self.first_name, self.patronymic) if part)
 
 
@@ -45,6 +46,7 @@ class DatabaseUnavailable(RuntimeError):
 
 class Database:
     def __init__(self, **options):
+        """Инициализировать пул подключений libpq для учебной базы."""
         self.connection_pool = None
         self.error = None
         try:
@@ -54,20 +56,24 @@ class Database:
             print(f'Ошибка БД: {error}')
 
     def get_connection(self):
+        """Выдать соединение или None, если пул недоступен."""
         if self.connection_pool is None:
             return None
         return self.connection_pool.getconn()
 
     def release_connection(self, connection):
+        """Вернуть соединение в пул после операции."""
         self.connection_pool.putconn(connection, close=bool(connection.closed))
 
     def close_all(self):
+        """Закрыть открытые подключения при завершении приложения."""
         if self.connection_pool is not None:
             self.connection_pool.closeall()
             self.connection_pool = None
 
     @contextmanager
     def cursor(self):
+        """Управлять транзакцией и гарантировать возврат соединения."""
         connection = self.get_connection()
         if connection is None:
             raise DatabaseUnavailable('Подключение к PostgreSQL недоступно.')
@@ -78,22 +84,26 @@ class Database:
             self.release_connection(connection)
 
     def execute_query(self, sql, params=()):
+        """Прочитать строки параметризованным запросом."""
         with self.cursor() as cursor:
             cursor.execute(sql, params)
             return cursor.fetchall()
 
     def execute_update(self, sql, params=()):
+        """Выполнить команду изменения и вернуть количество затронутых строк."""
         with self.cursor() as cursor:
             cursor.execute(sql, params)
             return cursor.rowcount
 
     def get_products(self, *, category=None, search='', manufacturer=None, sort=0):
+        """Получить каталог с общим набором параметризованных условий."""
         literal = search.strip().replace('!', '!!').replace('%', '!%').replace('_', '!_')
         params = dict(category=category, manufacturer=manufacturer, pattern=f'%{literal}%',
                       sort=sort, discount=DISCOUNT_PERCENT)
         return [Product(*row) for row in self.execute_query(CATALOG_SQL, params)]
 
     def get_categories(self):
+        """Загрузить названия категорий, представленных в каталоге."""
         return [row[0] for row in self.execute_query("""
             SELECT DISTINCT c.category_name
             FROM public.categories AS c JOIN public.products AS p USING (category_id)
@@ -101,11 +111,13 @@ class Database:
         """)]
 
     def get_manufacturers(self):
+        """Загрузить варианты фильтра по производителю."""
         return [row[0] for row in self.execute_query("""
             SELECT DISTINCT manufacturer FROM public.products ORDER BY manufacturer
         """)]
 
     def find_profile(self, login):
+        """Получить полный профиль локального учебного пользователя."""
         sql = """
             SELECT u.user_id, u.role_id, u.last_name, u.first_name, u.patronymic, r.role_name
             FROM public.users AS u JOIN public.roles AS r USING (role_id)
@@ -119,6 +131,7 @@ class Database:
         return UserProfile(*record) if record is not None else None
 
     def find_user(self, login):
+        """Получить идентификаторы пользователя и роли по логину."""
         with self.cursor() as cursor:
             cursor.execute(LOGIN_SQL, (login,))
             return cursor.fetchone()

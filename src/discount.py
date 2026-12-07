@@ -2,23 +2,28 @@
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 DISCOUNT_PERCENT = 25
+DISCOUNT_HIGHLIGHT_THRESHOLD = 15
+LARGE_DISCOUNT_THRESHOLD = 30
 
 
 def calculate_discount(old_price, new_price):
+    """Вычислить процент снижения цены с защитой от деления на ноль."""
     old = Decimal(str(old_price))
     new = Decimal(str(new_price))
     return (old - new) / old * 100 if old != 0 else Decimal(0)
 
 
 def discount_color(discount):
-    if discount > 30:
+    """Вернуть цвет, соответствующий размеру скидки."""
+    if discount > LARGE_DISCOUNT_THRESHOLD:
         return '#9A3412'
-    if discount > 15:
+    if discount > DISCOUNT_HIGHLIGHT_THRESHOLD:
         return '#2E8B57'
     return None
 
 
 def calculate_price(amount, percent=DISCOUNT_PERCENT):
+    """Проверить цену и скидку, затем округлить результат до копеек."""
     try:
         price = Decimal(str(amount))
         rate = Decimal(str(percent))
