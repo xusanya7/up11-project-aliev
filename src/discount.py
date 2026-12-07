@@ -1,6 +1,8 @@
 """Exercise for pairs 29–30. Operational catalog prices are unchanged."""
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
+DISCOUNT_PERCENT = 25
+
 
 def calculate_discount(old_price, new_price):
     old = Decimal(str(old_price))
@@ -16,7 +18,7 @@ def discount_color(discount):
     return None
 
 
-def calculate_price(amount, percent=25):
+def calculate_price(amount, percent=DISCOUNT_PERCENT):
     try:
         price = Decimal(str(amount))
         rate = Decimal(str(percent))

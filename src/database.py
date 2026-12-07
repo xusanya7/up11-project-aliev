@@ -6,9 +6,11 @@ from typing import NamedTuple
 import psycopg2
 from psycopg2 import pool
 
+from .discount import DISCOUNT_PERCENT
+
 
 SQL = Path(__file__).with_name('sql')
-CATALOG_SQL = (SQL / 'get_products.sql').read_text(encoding='utf-8')
+CATALOG_SQL = (SQL / 'filter_catalog.sql').read_text(encoding='utf-8')
 LOGIN_SQL = 'SELECT user_id, role_id FROM public.users WHERE login = %s'
 
 
@@ -85,8 +87,23 @@ class Database:
             cursor.execute(sql, params)
             return cursor.rowcount
 
-    def get_products(self):
-        return [Product(*row) for row in self.execute_query(CATALOG_SQL)]
+    def get_products(self, *, category=None, search='', manufacturer=None, sort=0):
+        literal = search.strip().replace('!', '!!').replace('%', '!%').replace('_', '!_')
+        params = dict(category=category, manufacturer=manufacturer, pattern=f'%{literal}%',
+                      sort=sort, discount=DISCOUNT_PERCENT)
+        return [Product(*row) for row in self.execute_query(CATALOG_SQL, params)]
+
+    def get_categories(self):
+        return [row[0] for row in self.execute_query("""
+            SELECT DISTINCT c.category_name
+            FROM public.categories AS c JOIN public.products AS p USING (category_id)
+            ORDER BY c.category_name
+        """)]
+
+    def get_manufacturers(self):
+        return [row[0] for row in self.execute_query("""
+            SELECT DISTINCT manufacturer FROM public.products ORDER BY manufacturer
+        """)]
 
     def find_profile(self, login):
         sql = """

@@ -5,11 +5,11 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QVariantAnimation
 from PySide6.QtGui import QColor, QFont, QIcon, QPixmap
 from PySide6.QtWidgets import (
-    QComboBox, QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPushButton, QStyle,
+    QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMessageBox, QPushButton, QStyle,
     QScrollArea, QVBoxLayout, QWidget,
 )
 
-from .discount import calculate_discount, calculate_price, discount_color
+from .discount import DISCOUNT_PERCENT, calculate_discount, calculate_price, discount_color
 
 
 RESOURCES = Path(__file__).with_name('resources')
@@ -30,7 +30,8 @@ QPushButton:disabled { color: #555555; background: #E8EEF0; }
 QFrame#card { border: 1px solid #70b2af; border-radius: 6px; background: #FFFFFF; }
 QFrame#card[lowStock="true"] { background: #ff8080; }
 QFrame#card[lessonOutOfStock="true"] { background: #ADD8E6; }
-QComboBox { color: #000000; background: #D2F6E7; border: 1px solid #70b2af; padding: 5px 10px; }
+QComboBox, QLineEdit { color: #000000; background: #D2F6E7; border: 1px solid #70b2af; padding: 5px 10px; }
+QLineEdit#searchInput { background: #FFFFFF; }
 QComboBox QAbstractItemView { color: #141c1f; background: white; selection-background-color: #d2f6e7; selection-color: #141c1f; }
 """
 
@@ -139,7 +140,7 @@ def add_price_labels(layout, product, highlight_price=False, training_price=None
     if product.base_price is None:
         return
 
-    percent = 25 if product.recent_orders == 0 else 0
+    percent = DISCOUNT_PERCENT if product.recent_orders == 0 else 0
     final_price = training_price if training_price is not None else calculate_price(product.base_price, percent)
     discount = calculate_discount(product.base_price, final_price)
     color = None if stock_priority else discount_color(discount)
@@ -165,10 +166,8 @@ class MainWindow(QMainWindow):
         self.role_name = role_name or 'Гость'
         self.highlight_price = highlight_price
         self.stock_lesson = stock_lesson
+        self.product_ids = set(product_ids)
         self.login_window = None
-        self.products = db.get_products()
-        if product_ids:
-            self.products = [p for p in self.products if p.product_id in product_ids]
         self.setWindowTitle('Мир рыбалки — Каталог')
         self.setWindowIcon(QIcon(str(RESOURCES / 'icon.ico')))
         self.resize(960, 680)
@@ -217,18 +216,26 @@ class MainWindow(QMainWindow):
         controls = QHBoxLayout()
         controls.addWidget(QLabel('Категория'))
         self.categories = QComboBox()
-        self.categories.addItem('Все', None)
-        for name in sorted({p.category for p in self.products}):
+        self.categories.addItem('Все категории', None)
+        for name in self.db.get_categories():
             self.categories.addItem(name, name)
         controls.addWidget(self.categories)
+        self.manufacturers = QComboBox()
+        self.manufacturers.addItem('Все производители', None)
+        for name in self.db.get_manufacturers():
+            self.manufacturers.addItem(name, name)
+        controls.addWidget(self.manufacturers)
         controls.addWidget(QLabel('Сортировка'))
         self.sort = QComboBox()
-        self.sort.addItems(['По каталогу', 'Цена по возрастанию', 'Цена по убыванию'])
+        self.sort.addItems(['По каталогу', 'Цена по возрастанию', 'Цена по убыванию', 'По наименованию'])
         controls.addWidget(self.sort)
-        controls.addStretch()
         self.count = QLabel()
         controls.addWidget(self.count)
         outer.addLayout(controls)
+        self.search_input = QLineEdit()
+        self.search_input.setObjectName('searchInput')
+        self.search_input.setPlaceholderText('Поиск по названию или описанию')
+        outer.addWidget(self.search_input)
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         outer.addWidget(self.scroll, 1)
@@ -238,11 +245,14 @@ class MainWindow(QMainWindow):
             index = self.categories.findData(category)
             if index >= 0:
                 self.categories.setCurrentIndex(index)
-        self.categories.currentIndexChanged.connect(self.render_cards)
-        self.sort.currentIndexChanged.connect(self.render_cards)
-        self.render_cards()
+        self.categories.currentIndexChanged.connect(self.load_products)
+        self.manufacturers.currentIndexChanged.connect(self.load_products)
+        self.sort.currentIndexChanged.connect(self.load_products)
+        self.search_input.textChanged.connect(self.load_products)
+        self.load_products()
 
     def setup_role_interface(self):
+
         permissions = (
             (self.order_button, self.role_id == 3),
             (self.manager_button, self.role_id in (1, 2)),
@@ -280,25 +290,23 @@ class MainWindow(QMainWindow):
             self.login_window.show()
             self.close()
 
-    def render_cards(self):
-        category = self.categories.currentData()
-        products = [p for p in self.products if category is None or p.category == category]
-        if self.sort.currentIndex():
-            available = [p for p in products if p.base_price is not None]
-            available.sort(key=lambda p: calculate_price(p.base_price, 25 if p.recent_orders == 0 else 0),
-                           reverse=self.sort.currentIndex() == 2)
-            products = available + [p for p in products if p.base_price is None]
+    def load_products(self):
+        products = self.db.get_products(
+            category=self.categories.currentData(), manufacturer=self.manufacturers.currentData(),
+            search=self.search_input.text(), sort=self.sort.currentIndex(),
+        )
+        self.products = [p for p in products if not self.product_ids or p.product_id in self.product_ids]
         content = QWidget()
         content.setObjectName('catalogContents')
         layout = QVBoxLayout(content)
-        for product in products:
+        for product in self.products:
             layout.addWidget(create_card(
                 product, highlight_price=self.highlight_price, stock_lesson=self.stock_lesson,
                 order=self.order_product if self.role_id == 3 else None,
             ))
         layout.addStretch()
         self.scroll.setWidget(content)
-        self.count.setText(f'Товаров: {len(products)}')
+        self.count.setText(f'Товаров: {len(self.products)}')
 
 
 class ConnectionWindow(QMainWindow):
