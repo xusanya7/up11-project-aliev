@@ -24,8 +24,10 @@ QLabel#discount { color: #175150; }
 QMessageBox { background: white; }
 QPushButton { color: #141c1f; background: #d2f6e7; border: 1px solid #70b2af; padding: 6px 11px; border-radius: 4px; }
 QPushButton:hover { background: #bce7d7; }
-QFrame#card { border: 1px solid #70b2af; border-radius: 6px; background: #f3fbf7; }
+QFrame#card { border: 1px solid #70b2af; border-radius: 6px; background: #FFFFFF; }
 QFrame#card[lowStock="true"] { background: #ff8080; }
+QFrame#card[lessonOutOfStock="true"] { background: #ADD8E6; }
+QPushButton:disabled { color: #555555; background: #E8EEF0; }
 QComboBox { color: #141c1f; background: #d2f6e7; border: 1px solid #70b2af; padding: 5px 10px; min-width: 180px; }
 QComboBox QAbstractItemView { color: #141c1f; background: white; selection-background-color: #d2f6e7; selection-color: #141c1f; }
 """
@@ -69,10 +71,12 @@ class ProductCard(QFrame):
         super().leaveEvent(event)
 
 
-def create_card(product, *, highlight_price=False, training_price=None):
+def create_card(product, *, highlight_price=False, training_price=None, stock_lesson=False, order=None):
     card = ProductCard()
     card.setObjectName('card')
-    card.setProperty('lowStock', product.quantity <= 3)
+    sold_out = product.quantity == 0
+    card.setProperty('lessonOutOfStock', stock_lesson and sold_out)
+    card.setProperty('lowStock', not stock_lesson and product.quantity <= 3)
     layout = QHBoxLayout(card)
     layout.setContentsMargins(12, 9, 12, 9)
 
@@ -96,17 +100,25 @@ def create_card(product, *, highlight_price=False, training_price=None):
     composition = QLabel(f'Состав\u00a0{product.composition}')
     composition.setWordWrap(True)
     details.addWidget(composition)
-    details.addWidget(QLabel(f'В наличии\u00a0{product.quantity} шт.'))
+    details.addWidget(QLabel('Нет в наличии' if sold_out else f'В наличии\u00a0{product.quantity} шт.'))
     layout.addLayout(details, 1)
 
     prices = QVBoxLayout()
     prices.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-    add_price_labels(prices, product, highlight_price, training_price)
+
+    add_price_labels(prices, product, highlight_price, training_price, stock_lesson and sold_out)
+    if order is not None:
+        order_button = QPushButton('Оформить заказ')
+        order_button.setProperty('primary', True)
+        order_button.setObjectName('productOrder')
+        order_button.setEnabled(not sold_out)
+        order_button.clicked.connect(lambda: order(product))
+        prices.addWidget(order_button)
     layout.addLayout(prices)
     return card
 
 
-def add_price_labels(layout, product, highlight_price=False, training_price=None):
+def add_price_labels(layout, product, highlight_price=False, training_price=None, stock_priority=False):
     old_label = QLabel()
     old_label.setObjectName('oldPrice')
     old_label.setStyleSheet('color: #C62828;')
@@ -123,7 +135,7 @@ def add_price_labels(layout, product, highlight_price=False, training_price=None
     percent = 25 if product.recent_orders == 0 else 0
     final_price = training_price if training_price is not None else calculate_price(product.base_price, percent)
     discount = calculate_discount(product.base_price, final_price)
-    color = discount_color(discount)
+    color = None if stock_priority else discount_color(discount)
     final_label.setText(f'{final_price:.2f} ₽')
     if highlight_price and color:
         final_label.setStyleSheet(f'color: {color}; font-weight: bold;')
@@ -138,13 +150,14 @@ def add_price_labels(layout, product, highlight_price=False, training_price=None
 
 class MainWindow(QMainWindow):
     def __init__(self, db, role_id=None, *, full_name=None, role_name=None, category=None,
-                 product_ids=(), highlight_price=False):
+                 product_ids=(), highlight_price=False, stock_lesson=False):
         super().__init__()
         self.db = db
         self.role_id = role_id
         self.full_name = full_name
         self.role_name = role_name or 'Гость'
         self.highlight_price = highlight_price
+        self.stock_lesson = stock_lesson
         self.login_window = None
         self.products = db.get_products()
         if product_ids:
@@ -232,6 +245,10 @@ class MainWindow(QMainWindow):
         if self.role_id == 3:
             QMessageBox.information(self, 'Оформление заказа', 'Точка входа покупателя в модуль оформления.')
 
+    def order_product(self, product):
+        if self.role_id == 3 and product.quantity > 0:
+            QMessageBox.information(self, 'Оформление заказа', f'{product.name} · доступно {product.quantity} шт.')
+
     def show_orders(self):
         if self.role_id in (1, 2):
             count = self.db.execute_query('SELECT count(*) FROM public.orders')[0][0]
@@ -264,7 +281,10 @@ class MainWindow(QMainWindow):
         content.setObjectName('catalogContents')
         layout = QVBoxLayout(content)
         for product in products:
-            layout.addWidget(create_card(product, highlight_price=self.highlight_price))
+            layout.addWidget(create_card(
+                product, highlight_price=self.highlight_price, stock_lesson=self.stock_lesson,
+                order=self.order_product if self.role_id == 3 else None,
+            ))
         layout.addStretch()
         self.scroll.setWidget(content)
         self.count.setText(f'Товаров: {len(products)}')
