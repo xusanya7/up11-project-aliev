@@ -3,7 +3,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QVariantAnimation
-from PySide6.QtGui import QColor, QIcon, QPixmap
+from PySide6.QtGui import QColor, QFont, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QComboBox, QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPushButton, QStyle,
     QScrollArea, QVBoxLayout, QWidget,
@@ -16,21 +16,28 @@ RESOURCES = Path(__file__).with_name('resources')
 LOGGER = logging.getLogger(__name__)
 ALIGN_CENTER = Qt.AlignmentFlag.AlignCenter
 STYLE = """
-QMainWindow, QScrollArea, QWidget#catalog, QWidget#catalogContents, QWidget#overview { background: white; color: #141c1f; }
-QLabel { color: #141c1f; font: 14px Calibri; }
+QMainWindow, QScrollArea, QWidget#catalog, QWidget#catalogContents, QWidget#overview, QWidget#loginWindow, QDialog { background: #FFFFFF; color: #000000; }
+QWidget#catalogHeader { background: #D2F6E7; border-radius: 6px; }
+QLabel { color: #000000; font: 14px Calibri; }
 QLabel#heading { font-size: 24px; font-weight: bold; }
 QLabel#productName, QLabel#price { font-weight: bold; font-size: 17px; }
 QLabel#discount { color: #175150; }
 QMessageBox { background: white; }
-QPushButton { color: #141c1f; background: #d2f6e7; border: 1px solid #70b2af; padding: 6px 11px; border-radius: 4px; }
+QPushButton { color: #000000; background: #D2F6E7; border: 1px solid #70b2af; padding: 6px 11px; border-radius: 4px; }
 QPushButton:hover { background: #bce7d7; }
+QPushButton[primary="true"] { background: #70B2AF; }
+QPushButton:disabled { color: #555555; background: #E8EEF0; }
 QFrame#card { border: 1px solid #70b2af; border-radius: 6px; background: #FFFFFF; }
 QFrame#card[lowStock="true"] { background: #ff8080; }
 QFrame#card[lessonOutOfStock="true"] { background: #ADD8E6; }
-QPushButton:disabled { color: #555555; background: #E8EEF0; }
-QComboBox { color: #141c1f; background: #d2f6e7; border: 1px solid #70b2af; padding: 5px 10px; min-width: 180px; }
+QComboBox { color: #000000; background: #D2F6E7; border: 1px solid #70b2af; padding: 5px 10px; }
 QComboBox QAbstractItemView { color: #141c1f; background: white; selection-background-color: #d2f6e7; selection-color: #141c1f; }
 """
+
+def configure_application(app):
+    app.setFont(QFont('Calibri'))
+    app.setWindowIcon(QIcon(str(RESOURCES / 'icon.ico')))
+    app.setStyleSheet(STYLE)
 
 
 def load_product_image(image_name, resources=RESOURCES):
@@ -175,8 +182,11 @@ class MainWindow(QMainWindow):
         self.panel.setObjectName('catalog')
         outer = QVBoxLayout(self.panel)
         outer.setContentsMargins(22, 16, 22, 16)
-        header = QHBoxLayout()
+        header_widget = QWidget()
+        header_widget.setObjectName('catalogHeader')
+        header = QHBoxLayout(header_widget)
         logo = QLabel()
+        logo.setObjectName('catalogLogo')
         logo.setPixmap(QPixmap(str(RESOURCES / 'logo.png')).scaledToWidth(174, Qt.TransformationMode.SmoothTransformation))
         header.addWidget(logo)
         header.addStretch()
@@ -190,10 +200,11 @@ class MainWindow(QMainWindow):
         self.logout_button = QPushButton('Выход')
         self.logout_button.clicked.connect(self.logout)
         header.addWidget(self.logout_button)
-        outer.addLayout(header)
+        outer.addWidget(header_widget)
 
         role_actions = QHBoxLayout()
         self.order_button = QPushButton('Оформить заказ')
+        self.order_button.setProperty('primary', True)
         self.order_button.clicked.connect(self.show_customer_action)
         self.manager_button = QPushButton('Заказы (менеджер)')
         self.manager_button.clicked.connect(self.show_orders)

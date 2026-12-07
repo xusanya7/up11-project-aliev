@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from .database import Database, DatabaseUnavailable
 from .login_window import LoginWindow
-from .main_window import ConnectionWindow, MainWindow
+from .main_window import ConnectionWindow, MainWindow, configure_application
 
 
 def main():
@@ -25,6 +25,7 @@ def main():
                         level=logging.WARNING, format='%(levelname)s %(message)s')
 
     app = QApplication(sys.argv[:1])
+    configure_application(app)
     db = Database()
     app.aboutToQuit.connect(db.close_all)
     try:

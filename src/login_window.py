@@ -15,10 +15,10 @@ class LoginWindow(QWidget):
         self.main_window = None
         self.full_name = None
         self._cancelled = False
+        self.setObjectName('loginWindow')
         self.setWindowTitle('Мир рыбалки — Авторизация')
         self.resize(380, 230)
         self.setWindowIcon(QIcon(str(RESOURCES / 'icon.ico')))
-        self.setStyleSheet('QWidget { font: 15px Calibri; } QLineEdit, QPushButton { padding: 6px; }')
         layout = QVBoxLayout(self)
         layout.setContentsMargins(22, 18, 22, 15)
         layout.addWidget(QLabel('Учебный вход по логину'))
@@ -31,6 +31,7 @@ class LoginWindow(QWidget):
         self.login_input.returnPressed.connect(self.check_login)
         actions = QHBoxLayout()
         submit = QPushButton('Войти')
+        submit.setProperty('primary', True)
         submit.clicked.connect(self.check_login)
         guest = QPushButton('Гость')
         guest.clicked.connect(self.open_guest)
