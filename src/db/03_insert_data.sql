@@ -1,4 +1,7 @@
+<<<<<<< HEAD
 -- Учебные записи из пяти исходных CSV. Однократная загрузка в пустые таблицы.
+=======
+>>>>>>> e5ccdb08abaa72a5df896bd94f67c2eb26c3dd91
 BEGIN;
 
 INSERT INTO public.categories (category_id, category_name, subcategory_name) VALUES
@@ -155,6 +158,7 @@ INSERT INTO public.stock_items (stock_item_id, product_id, variant_id, available
     (93, 31, 12, 0, 405.0);
 
 INSERT INTO public.users (user_id, role_id, last_name, first_name, patronymic, login) VALUES
+<<<<<<< HEAD
     (1, 1, 'Иванов', 'Иван', 'Сергеевич', 'admin'),
     (2, 2, 'Петров', 'Пётр', 'Алексеевич', 'manager1'),
     (3, 2, 'Смирнова', 'Ольга', 'Викторовна', 'manager2'),
@@ -175,6 +179,28 @@ INSERT INTO public.users (user_id, role_id, last_name, first_name, patronymic, l
     (18, 3, 'Козлов', 'Алексей', 'Иванович', 'client15'),
     (19, 3, 'Макарова', 'Анна', 'Ивановна', 'client16'),
     (20, 3, 'Белов', 'Алексей', 'Иванович', 'client17');
+=======
+    (1, 1, 'Тестовый', 'Пользователь 1', NULL, 'test_user_01'),
+    (2, 2, 'Тестовый', 'Пользователь 2', NULL, 'test_user_02'),
+    (3, 2, 'Тестовый', 'Пользователь 3', NULL, 'test_user_03'),
+    (4, 3, 'Тестовый', 'Пользователь 4', NULL, 'test_user_04'),
+    (5, 3, 'Тестовый', 'Пользователь 5', NULL, 'test_user_05'),
+    (6, 3, 'Тестовый', 'Пользователь 6', NULL, 'test_user_06'),
+    (7, 3, 'Тестовый', 'Пользователь 7', NULL, 'test_user_07'),
+    (8, 3, 'Тестовый', 'Пользователь 8', NULL, 'test_user_08'),
+    (9, 3, 'Тестовый', 'Пользователь 9', NULL, 'test_user_09'),
+    (10, 3, 'Тестовый', 'Пользователь 10', NULL, 'test_user_10'),
+    (11, 3, 'Тестовый', 'Пользователь 11', NULL, 'test_user_11'),
+    (12, 3, 'Тестовый', 'Пользователь 12', NULL, 'test_user_12'),
+    (13, 3, 'Тестовый', 'Пользователь 13', NULL, 'test_user_13'),
+    (14, 3, 'Тестовый', 'Пользователь 14', NULL, 'test_user_14'),
+    (15, 3, 'Тестовый', 'Пользователь 15', NULL, 'test_user_15'),
+    (16, 3, 'Тестовый', 'Пользователь 16', NULL, 'test_user_16'),
+    (17, 3, 'Тестовый', 'Пользователь 17', NULL, 'test_user_17'),
+    (18, 3, 'Тестовый', 'Пользователь 18', NULL, 'test_user_18'),
+    (19, 3, 'Тестовый', 'Пользователь 19', NULL, 'test_user_19'),
+    (20, 3, 'Тестовый', 'Пользователь 20', NULL, 'test_user_20');
+>>>>>>> e5ccdb08abaa72a5df896bd94f67c2eb26c3dd91
 
 INSERT INTO public.orders (order_id, user_id, order_date, status) VALUES
     (1, 4, '2026-04-04', 'imported'),

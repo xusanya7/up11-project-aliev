@@ -37,6 +37,12 @@ class MainWindow(QMainWindow):
         )
         heading.setObjectName("heading")
         layout.addWidget(heading)
+<<<<<<< HEAD
+=======
+        version = QLabel('v1.0', alignment=Qt.AlignmentFlag.AlignCenter)
+        version.setObjectName('version')
+        layout.addWidget(version)
+>>>>>>> e5ccdb08abaa72a5df896bd94f67c2eb26c3dd91
         layout.addStretch()
         self.setCentralWidget(central)
 

@@ -1,0 +1,14 @@
+test_catalog_stock_discount_and_filters (test_practice.PracticeTests.test_catalog_stock_discount_and_filters) ... Фото недоступно (NULL). Используется picture.png.
+Фото недоступно (NULL). Используется picture.png.
+ok
+test_login_and_cancel (test_practice.PracticeTests.test_login_and_cancel) ... Фото недоступно (NULL). Используется picture.png.
+ok
+test_photo_fallback (test_practice.PracticeTests.test_photo_fallback) ... Фото недоступно (DEMO_MISSING.png). Используется picture.png.
+Фото недоступно (NULL). Используется picture.png.
+ok
+test_pool_and_updates (test_practice.PracticeTests.test_pool_and_updates) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 1.315s
+
+OK

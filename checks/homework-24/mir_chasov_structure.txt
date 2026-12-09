@@ -1,0 +1,11 @@
+        relation        | pk | fk | validated_checks
+------------------------+----+----+------------------
+ mir_chasov.categories  |  1 |  0 |                0
+ mir_chasov.variants    |  1 |  0 |                0
+ mir_chasov.roles       |  1 |  0 |                0
+ mir_chasov.products    |  1 |  1 |                0
+ mir_chasov.stock_items |  1 |  2 |                2
+ mir_chasov.users       |  1 |  1 |                1
+ mir_chasov.orders      |  1 |  1 |                1
+ mir_chasov.order_items |  1 |  2 |                2
+(8 rows)

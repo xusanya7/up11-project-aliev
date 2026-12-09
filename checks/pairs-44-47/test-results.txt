@@ -1,0 +1,41 @@
+test_refresh_preserves_loaded_results_when_pool_closes (src.tests.test_pair_44_47.CatalogRecoveryTests.test_refresh_preserves_loaded_results_when_pool_closes) ... Фото недоступно (NULL). Используется picture.png.
+Не удалось обновить каталог (DatabaseUnavailable).
+ok
+test_signed_in_review_mode_uses_real_stock_and_prices (src.tests.test_pair_44_47.CatalogRecoveryTests.test_signed_in_review_mode_uses_real_stock_and_prices) ... Фото недоступно (NULL). Используется picture.png.
+ok
+test_combined_live_filters_and_sorting (src.tests.test_pair_40_43.CatalogTests.test_combined_live_filters_and_sorting) ... Фото недоступно (NULL). Используется picture.png.
+Фото недоступно (NULL). Используется picture.png.
+Фото недоступно (NULL). Используется picture.png.
+Фото недоступно (NULL). Используется picture.png.
+Фото недоступно (NULL). Используется picture.png.
+Фото недоступно (NULL). Используется picture.png.
+ok
+test_sold_out_lesson_and_order_button (src.tests.test_pair_40_43.CatalogTests.test_sold_out_lesson_and_order_button) ... Фото недоступно (NULL). Используется picture.png.
+Фото недоступно (NULL). Используется picture.png.
+ok
+test_source_has_one_statement_per_line (src.tests.test_pair_40_43.CatalogTests.test_source_has_one_statement_per_line) ... ok
+test_variant_style (src.tests.test_pair_40_43.CatalogTests.test_variant_style) ... Фото недоступно (NULL). Используется picture.png.
+ok
+test_discount_thresholds_and_prices (src.tests.test_pair_36_39.RoleAndPriceTests.test_discount_thresholds_and_prices) ... ok
+test_full_name_and_logout (src.tests.test_pair_36_39.RoleAndPriceTests.test_full_name_and_logout) ... Фото недоступно (NULL). Используется picture.png.
+ok
+test_hover_animation (src.tests.test_pair_36_39.RoleAndPriceTests.test_hover_animation) ... ok
+test_role_matrix (src.tests.test_pair_36_39.RoleAndPriceTests.test_role_matrix) ... Фото недоступно (NULL). Используется picture.png.
+Фото недоступно (NULL). Используется picture.png.
+Фото недоступно (NULL). Используется picture.png.
+Фото недоступно (NULL). Используется picture.png.
+ok
+test_catalog_stock_discount_and_filters (src.tests.test_practice.PracticeTests.test_catalog_stock_discount_and_filters) ... Фото недоступно (NULL). Используется picture.png.
+Фото недоступно (NULL). Используется picture.png.
+ok
+test_login_and_cancel (src.tests.test_practice.PracticeTests.test_login_and_cancel) ... Фото недоступно (NULL). Используется picture.png.
+ok
+test_photo_fallback (src.tests.test_practice.PracticeTests.test_photo_fallback) ... Фото недоступно (DEMO_MISSING.png). Используется picture.png.
+Фото недоступно (NULL). Используется picture.png.
+ok
+test_pool_and_updates (src.tests.test_practice.PracticeTests.test_pool_and_updates) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 29.056s
+
+OK

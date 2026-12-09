@@ -33,7 +33,13 @@ BEGIN
     END;
 
     BEGIN
+<<<<<<< HEAD
         UPDATE public.users SET login = 'admin' WHERE login = 'manager1';
+=======
+        UPDATE public.users
+        SET login = (SELECT login FROM public.users WHERE user_id = 1)
+        WHERE user_id = 2;
+>>>>>>> e5ccdb08abaa72a5df896bd94f67c2eb26c3dd91
         RAISE EXCEPTION 'UNIQUE accepted a duplicate login.';
     EXCEPTION WHEN unique_violation THEN
         RAISE NOTICE 'UNIQUE correctly rejected the duplicate login (23505).';

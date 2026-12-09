@@ -1,0 +1,14 @@
+        search=self.search_input.text(), sort=self.sort.currentIndex(),
+    )
+  File "src\database.py", line 103, in get_products
+    return [Product(*row) for row in self.execute_query(CATALOG_SQL, params)]
+                                     ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "src\database.py", line 88, in execute_query
+    with self.cursor() as cursor:
+         ~~~~~~~~~~~^^
+  File "Python/Lib/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "src\database.py", line 79, in cursor
+    raise DatabaseUnavailable('Подключение к PostgreSQL недоступно.')
+src.database.DatabaseUnavailable: Подключение к PostgreSQL недоступно.
+Необработанные исключения: 1.

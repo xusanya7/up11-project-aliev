@@ -1,0 +1,37 @@
+BEGIN
+CREATE SCHEMA
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+INSERT 0 1
+INSERT 0 2
+INSERT 0 1
+INSERT 0 3
+INSERT 0 4
+INSERT 0 1
+INSERT 0 1
+INSERT 0 2
+COMMIT
+  relation   | rows
+-------------+------
+ categories  |    1
+ order_items |    2
+ orders      |    1
+ products    |    3
+ roles       |    1
+ stock_items |    4
+ users       |    1
+ variants    |    2
+(8 rows)

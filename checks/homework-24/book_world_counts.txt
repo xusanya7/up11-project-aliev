@@ -1,0 +1,11 @@
+  relation   | rows
+-------------+------
+ categories  |    1
+ order_items |    2
+ orders      |    1
+ products    |    3
+ roles       |    1
+ stock_items |    4
+ users       |    1
+ variants    |    2
+(8 rows)

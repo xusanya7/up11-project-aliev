@@ -1,0 +1,24 @@
+       table_name       |         conname         | constraint_type
+------------------------+-------------------------+-----------------
+ mir_chasov.stock_items | stock_items_price_ck    | CHECK
+ mir_chasov.stock_items | stock_items_quantity_ck | CHECK
+ mir_chasov.users       | users_password_hash_ck  | CHECK
+ mir_chasov.orders      | orders_status_ck        | CHECK
+ mir_chasov.order_items | order_items_price_ck    | CHECK
+ mir_chasov.order_items | order_items_quantity_ck | CHECK
+ mir_chasov.products    | products_category_fk    | FK
+ mir_chasov.stock_items | stock_items_product_fk  | FK
+ mir_chasov.stock_items | stock_items_variant_fk  | FK
+ mir_chasov.users       | users_role_fk           | FK
+ mir_chasov.orders      | orders_user_fk          | FK
+ mir_chasov.order_items | order_items_order_fk    | FK
+ mir_chasov.order_items | order_items_stock_fk    | FK
+ mir_chasov.categories  | categories_pk           | PK
+ mir_chasov.variants    | variants_pk             | PK
+ mir_chasov.roles       | roles_pk                | PK
+ mir_chasov.products    | products_pk             | PK
+ mir_chasov.stock_items | stock_items_pk          | PK
+ mir_chasov.users       | users_pk                | PK
+ mir_chasov.orders      | orders_pk               | PK
+ mir_chasov.order_items | order_items_pk          | PK
+(21 rows)

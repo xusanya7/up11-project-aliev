@@ -1,0 +1,24 @@
+       table_name       |         conname         | constraint_type
+------------------------+-------------------------+-----------------
+ book_world.stock_items | stock_items_price_ck    | CHECK
+ book_world.stock_items | stock_items_quantity_ck | CHECK
+ book_world.users       | users_password_hash_ck  | CHECK
+ book_world.orders      | orders_status_ck        | CHECK
+ book_world.order_items | order_items_price_ck    | CHECK
+ book_world.order_items | order_items_quantity_ck | CHECK
+ book_world.products    | products_category_fk    | FK
+ book_world.stock_items | stock_items_product_fk  | FK
+ book_world.stock_items | stock_items_variant_fk  | FK
+ book_world.users       | users_role_fk           | FK
+ book_world.orders      | orders_user_fk          | FK
+ book_world.order_items | order_items_order_fk    | FK
+ book_world.order_items | order_items_stock_fk    | FK
+ book_world.categories  | categories_pk           | PK
+ book_world.variants    | variants_pk             | PK
+ book_world.roles       | roles_pk                | PK
+ book_world.products    | products_pk             | PK
+ book_world.stock_items | stock_items_pk          | PK
+ book_world.users       | users_pk                | PK
+ book_world.orders      | orders_pk               | PK
+ book_world.order_items | order_items_pk          | PK
+(21 rows)
